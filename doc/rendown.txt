@@ -89,6 +89,12 @@ anti_conceal.enabled                                           default: v:true
         current window.  Other windows on the same buffer show these lines
         raw as well, since text properties can't differ between windows.
 
+                                                  *rendown.anti_conceal.above*
+                                                  *rendown.anti_conceal.below*
+anti_conceal.above                                                  default: 0
+anti_conceal.below                                                  default: 0
+        Number of lines above and below the cursor line to show raw as well.
+
                                                        *rendown.heading.icons*
 heading.icons                                            default: from 'icons'
         List of six strings, one per heading level.

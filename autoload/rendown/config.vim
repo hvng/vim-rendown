@@ -98,7 +98,7 @@ export const DEFAULTS = {
     filetypes: ['markdown'],
     debounce: 50,
     margin: 10,
-    anti_conceal: {enabled: true},
+    anti_conceal: {enabled: true, above: 0, below: 0},
     heading: {enabled: true},
     bullet: {enabled: true},
     checkbox: {enabled: true},

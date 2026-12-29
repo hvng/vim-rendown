@@ -106,13 +106,13 @@ def RevealLines(bufnr: number, cfg: dict<any>): dict<bool>
     if !cfg.anti_conceal.enabled || bufnr != bufnr()
         return lines
     endif
-    lines[line('.')] = true
+    var [a, b] = [line('.'), line('.')]
     if mode() =~ "^[vV\<C-v>]"
-        var [a, b] = sort([line('v'), line('.')], 'n')
-        for lnum in range(a, b)
-            lines[lnum] = true
-        endfor
+        [a, b] = sort([line('v'), line('.')], 'n')
     endif
+    for lnum in range(max([1, a - cfg.anti_conceal.above]), b + cfg.anti_conceal.below)
+        lines[lnum] = true
+    endfor
     return lines
 enddef
 
