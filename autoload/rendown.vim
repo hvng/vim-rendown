@@ -26,6 +26,8 @@ export def DefineHighlights()
     highlight default link RendownMark Search
     highlight default link RendownCodeSpan RendownCode
     highlight default link RendownLink Underlined
+    highlight default link RendownTableBorder Delimiter
+    highlight default RendownTableHead term=bold cterm=bold gui=bold
     # No builtin group has a faint background.
     if &termguicolors || has('gui_running') || str2nr(&t_Co) >= 256
         if &background == 'dark'

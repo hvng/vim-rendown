@@ -96,3 +96,20 @@ def g:Test_frontmatter()
     # An unclosed frontmatter is not frontmatter.
     assert_equal(['dash', 'heading'], Kinds(['---', '# h']))
 enddef
+
+def g:Test_table()
+    var nodes = Nodes(['| a | b |', '|---|:-:|', '| 1 | 2 |', 'x | y', '', '| no |'])
+    assert_equal([
+        {kind: 'table_row', lnum: 1, head: true},
+        {kind: 'table_delim', lnum: 2},
+        {kind: 'table_row', lnum: 3},
+        {kind: 'table_row', lnum: 4},
+    ], nodes)
+    # Pipes alone don't make a table without a delimiter row.
+    assert_equal([], Kinds(['| a |', '| b |']))
+    # Without pipes, dashes under text are a setext heading.
+    assert_equal(['setext'], Kinds(['a | b', '---']))
+    assert_equal(['table_row', 'table_delim'], Kinds(['a | b', '--- | ---']))
+    # A row without a pipe ends the table.
+    assert_equal(['table_row', 'table_delim'], Kinds(['|a|', '|-|', 'plain']))
+enddef

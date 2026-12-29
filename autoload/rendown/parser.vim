@@ -9,6 +9,12 @@ const RE_BULLET = '\v^(\s*)([-*+])%(\s+|$)'
 const RE_ORDERED = '\v^(\s*)\d{1,9}[.)]%(\s+|$)'
 const RE_CHECKBOX = '\v^\[([ xX\-])\]%(\s|$)'
 const RE_FRONTMATTER = '^---\s*$'
+const RE_TABLE_DELIM = '\v^\s*\|?\s*:?-+:?\s*%(\|\s*:?-+:?\s*)*\|?\s*$'
+const RE_PIPE = '\\\@<!|'
+
+# `para` is 0 after anything but a paragraph line, 1 after one, and 2 after
+# one with a pipe, which a delimiter row turns into a table header.
+const EMPTY_STATE = {fence: {}, list: [], para: 0, table: false}
 
 const CHECK_STATES = {' ': 'unchecked', 'x': 'checked', 'X': 'checked', '-': 'progress'}
 
@@ -38,7 +44,7 @@ def QuotePrefix(line: string): list<any>
 enddef
 
 def SameState(a: dict<any>, b: dict<any>): bool
-    if a.para != b.para || a.list != b.list
+    if a.para != b.para || a.table != b.table || a.list != b.list
         return false
     endif
     # A fence opened after the edit is a new node even if it starts on the
@@ -58,10 +64,16 @@ export class Doc
     public var n: number = 0
 endclass
 
+def State(fence: dict<any>, list: list<number>, para: number, table: bool,
+        old: dict<any>): dict<any>
+    if fence is old.fence && list == old.list && para == old.para && table == old.table
+        return old
+    endif
+    return {fence: fence, list: list, para: para, table: table}
+enddef
+
 def ParseLine(line: string, lnum: number, n: number, st: dict<any>): list<any>
-    var fence = st.fence
     var list_stack: list<number> = st.list
-    var prev_para = false
     var emitted: list<dict<any>> = []
 
     var [qcols, off] = QuotePrefix(line)
@@ -69,6 +81,11 @@ def ParseLine(line: string, lnum: number, n: number, st: dict<any>): list<any>
         emitted->add({kind: 'quote', lnum: lnum, cols: qcols})
     endif
     var body = strpart(line, off)
+
+    if st.table && empty(qcols) && body =~ RE_PIPE
+        emitted->add({kind: 'table_row', lnum: lnum})
+        return [emitted, State(st.fence, list_stack, 0, true, st)]
+    endif
 
     var fm = matchlist(body, RE_FENCE)
     # Backticks after the fence mean inline code.
@@ -78,11 +95,11 @@ def ParseLine(line: string, lnum: number, n: number, st: dict<any>): list<any>
             lang: fm[3], closed: false,
         }
         emitted->add(node)
-        fence = {char: fm[2][0], len: len(fm[2]), node: node}
+        var fence = {char: fm[2][0], len: len(fm[2]), node: node}
         if fm[1] == '' && off == 0
             list_stack = []
         endif
-        return [emitted, fence, list_stack, prev_para]
+        return [emitted, State(fence, list_stack, 0, false, st)]
     endif
 
     var am = matchlist(body, RE_ATX)
@@ -91,23 +108,29 @@ def ParseLine(line: string, lnum: number, n: number, st: dict<any>): list<any>
             kind: 'heading', lnum: lnum, level: len(am[2]),
             col: off + len(am[1]) + 1, text_col: off + len(am[0]) + 1,
         })
-        return [emitted, fence, [], prev_para]
+        return [emitted, State(st.fence, [], 0, false, st)]
     endif
 
-    if st.para && empty(qcols)
+    if st.para == 2 && empty(qcols) && body =~ RE_PIPE && body =~ RE_TABLE_DELIM
+        emitted->add({kind: 'table_row', lnum: lnum - 1, head: true})
+        emitted->add({kind: 'table_delim', lnum: lnum})
+        return [emitted, State(st.fence, [], 0, true, st)]
+    endif
+
+    if st.para > 0 && empty(qcols)
         var sm = matchlist(body, RE_SETEXT)
         if !empty(sm)
             emitted->add({
                 kind: 'setext', lnum: lnum - 1, underline: lnum,
                 level: sm[1][0] == '=' ? 1 : 2,
             })
-            return [emitted, fence, list_stack, prev_para]
+            return [emitted, State(st.fence, list_stack, 0, false, st)]
         endif
     endif
 
     if body =~ RE_DASH
         emitted->add({kind: 'dash', lnum: lnum, col: off + 1})
-        return [emitted, fence, [], prev_para]
+        return [emitted, State(st.fence, [], 0, false, st)]
     endif
 
     var bm = matchlist(body, RE_BULLET)
@@ -116,7 +139,8 @@ def ParseLine(line: string, lnum: number, n: number, st: dict<any>): list<any>
         if empty(qcols) && line !~ '^\s'
             list_stack = []
         endif
-        return [emitted, fence, list_stack, len(qcols) == 0]
+        var para = !empty(qcols) ? 0 : body =~ RE_PIPE ? 2 : 1
+        return [emitted, State(st.fence, list_stack, para, false, st)]
     endif
 
     var indent = strdisplaywidth(!empty(bm) ? bm[1] : om[1])
@@ -138,7 +162,7 @@ def ParseLine(line: string, lnum: number, n: number, st: dict<any>): list<any>
         endif
         emitted->add(node)
     endif
-    return [emitted, fence, list_stack, prev_para]
+    return [emitted, State(st.fence, list_stack, 0, false, st)]
 enddef
 
 # Parses from `from` to the end, appending to doc.nodes and doc.states.
@@ -180,20 +204,16 @@ def Scan(doc: Doc, lines: list<string>, from: number, start: dict<any>,
             if !empty(m) && m[1][0] == st.fence.char && len(m[1]) >= st.fence.len
                 st.fence.node.end = lnum
                 st.fence.node.closed = true
-                st = {fence: {}, list: st.list, para: false}
+                st = State({}, st.list, 0, false, st)
             endif
             doc.nodes->add(NONE)
         elseif line !~ '\S'
-            if st.para
-                st = {fence: st.fence, list: st.list, para: false}
-            endif
+            st = State(st.fence, st.list, 0, false, st)
             doc.nodes->add(NONE)
         else
-            var [emitted, fence, list_stack, para] = ParseLine(line, lnum, n, st)
+            var [emitted, next] = ParseLine(line, lnum, n, st)
             doc.nodes->add(empty(emitted) ? NONE : emitted)
-            if fence isnot st.fence || list_stack != st.list || para != st.para
-                st = {fence: fence, list: list_stack, para: para}
-            endif
+            st = next
         endif
         lnum += 1
     endwhile
@@ -203,7 +223,7 @@ enddef
 export def Parse(lines: list<string>): Doc
     var doc = Doc.new()
     doc.n = len(lines)
-    var empty_state = {fence: {}, list: [], para: false}
+    var empty_state = EMPTY_STATE
     var first = 1
     if !empty(lines) && lines[0] =~ RE_FRONTMATTER
         var j = 1

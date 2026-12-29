@@ -14,8 +14,11 @@ with icons and colors.  The cursor line, and in Visual mode the selected
 lines, show the raw text so it can be edited.
 
 Rendered: ATX and setext headings, bullet lists, task list checkboxes,
-fenced code blocks, thematic breaks, block quotes, emphasis, inline code and
-links.  YAML front matter is left alone.
+fenced code blocks, thematic breaks, block quotes, pipe tables, emphasis,
+inline code and links.  YAML front matter is left alone.
+
+Tables are drawn with the column widths they have in the file, so they look
+best when the pipes are lined up.
 
 Buffers whose 'filetype' is in |g:rendown|.filetypes are rendered when they
 are loaded.  While a window shows a rendered buffer, its 'conceallevel' is 2
@@ -128,6 +131,16 @@ link.enabled                                                   default: v:true
 link.icons                                               default: from 'icons'
         Dictionary with the keys 'link' and 'image'.
 
+                                                        *rendown.table.border*
+table.border                                                   default: v:true
+        Draw a line above and below each table.
+
+                                                         *rendown.table.icons*
+table.icons                                              default: from 'icons'
+        Dictionary with the keys 'vertical' and 'horizontal', and 'top',
+        'middle' and 'bottom', each a string of the left, inner and right
+        junctions, e.g. `'┌┬┐'`.
+
 Each construct can be switched off with its 'enabled' key, for example: >
 
         let g:rendown = {'dash': {'enabled': v:false}}
@@ -156,5 +169,7 @@ RendownStrike            struck through text
 RendownMark              highlighted text, links to Search
 RendownCodeSpan          inline code, links to RendownCode
 RendownLink              link text, links to Underlined
+RendownTableBorder       table borders, links to Delimiter
+RendownTableHead         table header row
 
  vim:tw=78:et:ft=help:norl:

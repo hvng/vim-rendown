@@ -1,8 +1,8 @@
 # rendown.vim
 
 Render Markdown right in the buffer you're editing.  Headings, lists,
-checkboxes, code blocks, rules and block quotes get icons and colors, and the
-line under the cursor goes back to plain Markdown so you can edit it.
+checkboxes, code blocks, tables, rules and block quotes get icons and colors,
+and the line under the cursor goes back to plain Markdown so you can edit it.
 
     # Heading           ->  ◉ Heading
     - [ ] todo          ->  ☐ todo
@@ -12,7 +12,7 @@ line under the cursor goes back to plain Markdown so you can edit it.
 There's no Treesitter and no external program involved: a small Vim9 script
 parser does the work, so there's no grammar to break when something upgrades.
 
-Tables, callouts and math aren't rendered yet.
+Callouts and math aren't rendered yet.
 
 ## Installation
 

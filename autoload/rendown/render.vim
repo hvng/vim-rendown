@@ -22,6 +22,8 @@ const TYPES = {
     rendown_mark: 'RendownMark',
     rendown_code_span: 'RendownCodeSpan',
     rendown_link: 'RendownLink',
+    rendown_table: 'RendownTableBorder',
+    rendown_table_head: 'RendownTableHead',
 }
 const INLINE_TYPES = {
     bold: 'rendown_bold', italic: 'rendown_italic', bolditalic: 'rendown_bolditalic',
@@ -41,6 +43,7 @@ endfor
 # Dictionary to a function makes Vim walk all of it to check its type.
 class Frame
     var bufnr: number
+    var doc: parser.Doc
     var cfg: dict<any>
     var reveal: dict<bool>
     var width: number
@@ -49,7 +52,7 @@ class Frame
     var conceal: list<list<number>> = []
     var props: list<list<any>> = []
 
-    def new(this.bufnr, this.cfg, this.reveal, this.width)
+    def new(this.bufnr, this.doc, this.cfg, this.reveal, this.width)
     enddef
 
     # Nodes can stick out of the range, and props out there would never get
@@ -80,9 +83,9 @@ class Frame
         endif
     enddef
 
-    def After(lnum: number, text: string, type: string)
+    def After(lnum: number, text: string, type: string, align: string = 'after')
         if text != '' && this.InRange(lnum)
-            this.props->add([lnum, 0, {type: type, text: text, text_align: 'after'}])
+            this.props->add([lnum, 0, {type: type, text: text, text_align: align}])
         endif
     enddef
 endclass
@@ -176,16 +179,125 @@ def Quote(f: Frame, n: dict<any>)
     endfor
 enddef
 
+# Byte columns of the pipes that separate cells, skipping escaped ones and
+# those inside code spans.
+def Pipes(text: string): list<number>
+    var cols: list<number> = []
+    var in_code = false
+    var i = 0
+    while i < len(text)
+        var c = text[i]
+        if c == '\\'
+            i += 2
+            continue
+        elseif c == '`'
+            in_code = !in_code
+        elseif c == '|' && !in_code
+            cols->add(i + 1)
+        endif
+        i += 1
+    endwhile
+    return cols
+enddef
+
+# Redraws a row with box-drawing characters of the same widths, so the
+# border lines up with the cells.  `ends` holds the left, middle and right
+# junctions.
+def Border(text: string, ends: string, horizontal: string): string
+    var pipes = Pipes(text)
+    if empty(pipes)
+        return ''
+    endif
+    var junctions = split(ends, '\zs')
+    var lead = matchend(text, '^\s*')
+    var out = repeat(' ', strdisplaywidth(strpart(text, 0, lead)))
+    var col = lead + 1
+    var last = pipes[-1]
+    for ch in split(text[lead :], '\zs')
+        if col > last
+            break
+        endif
+        if index(pipes, col) >= 0
+            out ..= col == lead + 1 ? junctions[0]
+                : col == last && text[col :] !~ '\S' ? junctions[2]
+                : junctions[1]
+        else
+            out ..= repeat(horizontal, strdisplaywidth(ch))
+        endif
+        col += len(ch)
+    endfor
+    return out
+enddef
+
+def IsTableRow(f: Frame, lnum: number): bool
+    if lnum > f.doc.n
+        return false
+    endif
+    for node in f.doc.nodes[lnum]
+        if node.kind == 'table_delim' || node.kind == 'table_row' && node.lnum == lnum
+            return true
+        endif
+    endfor
+    return false
+enddef
+
+def TableRow(f: Frame, n: dict<any>)
+    var cfg = f.cfg.table
+    var text = Line(f.bufnr, n.lnum)
+    var pipes = Pipes(text)
+    # Concealed inline markup would make its cell narrower than the others;
+    # pad it back at the pipe that closes the cell.
+    var pad: dict<number> = {}
+    for it in InlineItems(f, text)
+        var w = 0
+        for [s, e] in it.hide
+            w += strdisplaywidth(strpart(text, s - 1, e - s))
+        endfor
+        if it.kind == 'link' || it.kind == 'image'
+            w -= strdisplaywidth(get(f.cfg.link.icons, it.kind, ''))
+        endif
+        var close = pipes->copy()->filter((_, c) => c >= it.hide[-1][1])
+        if !empty(close)
+            pad[close[0]] = get(pad, close[0], 0) + w
+        endif
+    endfor
+    for col in pipes
+        f.Hide(n.lnum, col, col + 1)
+        f.Icon(n.lnum, col, repeat(' ', get(pad, col, 0)), 'rendown_table')
+        f.Icon(n.lnum, col, cfg.icons.vertical, 'rendown_table')
+    endfor
+    if get(n, 'head', false)
+        f.Highlight(n.lnum, 1, len(text) + 1, 'rendown_table_head')
+        if cfg.border
+            f.After(n.lnum, Border(text, cfg.icons.top, cfg.icons.horizontal),
+                'rendown_table', 'above')
+        endif
+    endif
+    if cfg.border && !IsTableRow(f, n.lnum + 1)
+        f.After(n.lnum, Border(text, cfg.icons.bottom, cfg.icons.horizontal),
+            'rendown_table', 'below')
+    endif
+enddef
+
+def TableDelim(f: Frame, n: dict<any>)
+    var cfg = f.cfg.table
+    var text = Line(f.bufnr, n.lnum)
+    f.Hide(n.lnum, 1, len(text) + 1)
+    f.Icon(n.lnum, 1, Border(text, cfg.icons.middle, cfg.icons.horizontal), 'rendown_table')
+enddef
+
+def InlineItems(f: Frame, text: string): list<dict<any>>
+    var cfg = f.cfg
+    return inline.Parse(text)->filter((_, it) =>
+        it.kind == 'code' ? cfg.code_span.enabled
+        : it.kind == 'link' || it.kind == 'image' ? cfg.link.enabled
+        : cfg.emphasis.enabled)
+enddef
+
 def Inline(f: Frame, lnum: number)
     var cfg = f.cfg
-    for it in inline.Parse(Line(f.bufnr, lnum))
+    for it in InlineItems(f, Line(f.bufnr, lnum))
         var kind = it.kind
-        var on = kind == 'code' ? cfg.code_span.enabled
-            : kind == 'link' || kind == 'image' ? cfg.link.enabled
-            : cfg.emphasis.enabled
-        if !on
-            continue
-        endif
         for [s, e] in it.hide
             f.Hide(lnum, s, e)
         endfor
@@ -216,7 +328,7 @@ export def Draw(
         bufnr: number, cfg: dict<any>, doc: parser.Doc,
         ranges: list<list<number>>, reveal: dict<bool>, width: number
 ): list<list<number>>
-    var f = Frame.new(bufnr, cfg, reveal, width)
+    var f = Frame.new(bufnr, doc, cfg, reveal, width)
     for [top, bot] in ranges
         f.top = top
         f.bot = bot
@@ -239,6 +351,10 @@ export def Draw(
                 Dash(f, n)
             elseif kind == 'quote' && cfg.quote.enabled
                 Quote(f, n)
+            elseif kind == 'table_row' && cfg.table.enabled
+                TableRow(f, n)
+            elseif kind == 'table_delim' && cfg.table.enabled
+                TableDelim(f, n)
             endif
         endfor
         for lnum in range(top, min([bot, doc.n]))
