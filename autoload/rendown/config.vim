@@ -109,6 +109,7 @@ export const DEFAULTS = {
     code_span: {enabled: true},
     link: {enabled: true},
     math: {enabled: true},
+    sign: {enabled: false, priority: 5},
     table: {enabled: true, border: true},
     callout: {
         enabled: true,

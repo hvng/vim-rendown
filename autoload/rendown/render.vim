@@ -53,6 +53,7 @@ class Frame
     public var bot: number = 0
     var conceal: list<list<number>> = []
     var props: list<list<any>> = []
+    var signs: list<dict<any>> = []
 
     def new(this.bufnr, this.doc, this.cfg, this.reveal, this.width)
     enddef
@@ -61,6 +62,21 @@ class Frame
     # cleared.
     def InRange(lnum: number): bool
         return lnum >= this.top && lnum <= this.bot
+    enddef
+
+    def Sign(lnum: number, text: string, hl: string)
+        var t = trim(text)
+        if !this.cfg.sign.enabled || t == '' || !this.InRange(lnum)
+            return
+        endif
+        var name = 'rendown_' .. hl .. '_' .. str2list(t)->join('_')
+        if empty(sign_getdefined(name))
+            sign_define(name, {text: t, texthl: hl})
+        endif
+        this.signs->add({
+            buffer: this.bufnr, group: 'rendown', name: name, lnum: lnum,
+            priority: this.cfg.sign.priority,
+        })
     enddef
 
     def Revealed(lnum: number): bool
@@ -104,8 +120,10 @@ def Heading(f: Frame, n: dict<any>)
     var cfg = f.cfg
     var type = 'rendown_h' .. n.level
     f.Hide(n.lnum, n.col, n.text_col)
-    f.Icon(n.lnum, n.col, get(cfg.heading.icons, n.level - 1, ''), type)
+    var icon = get(cfg.heading.icons, n.level - 1, '')
+    f.Icon(n.lnum, n.col, icon, type)
     f.Highlight(n.lnum, n.text_col, LineEnd(f.bufnr, n.lnum), type)
+    f.Sign(n.lnum, icon, 'RendownH' .. n.level)
 enddef
 
 def Setext(f: Frame, n: dict<any>)
@@ -113,9 +131,11 @@ def Setext(f: Frame, n: dict<any>)
     var type = 'rendown_h' .. n.level
     var text = Line(f.bufnr, n.lnum)
     var col = len(matchstr(text, '^\s*')) + 1
+    var icon = get(cfg.heading.icons, n.level - 1, '')
     if !f.Revealed(n.underline)
-        f.Icon(n.lnum, col, get(cfg.heading.icons, n.level - 1, ''), type)
+        f.Icon(n.lnum, col, icon, type)
     endif
+    f.Sign(n.lnum, icon, 'RendownH' .. n.level)
     f.Highlight(n.lnum, col, len(text) + 1, type)
     f.Hide(n.underline, 1, LineEnd(f.bufnr, n.underline))
 enddef
@@ -354,6 +374,7 @@ enddef
 export def Clear(bufnr: number)
     var last = max([1, getbufinfo(bufnr)[0].linecount])
     prop_remove({types: TYPE_NAMES + callout_types, bufnr: bufnr, all: true}, 1, last)
+    sign_unplace('rendown', {buffer: bufnr})
 enddef
 
 export def ClearWindow(winid: number)
@@ -413,6 +434,7 @@ export def Draw(
         opts.bufnr = bufnr
         prop_add(lnum, col, opts)
     endfor
+    sign_placelist(f.signs)
     return f.conceal
 enddef
 

@@ -139,6 +139,15 @@ math.enabled                                                   default: v:true
         Hide the `$` around inline math and show common LaTeX commands such
         as `\alpha` or `\le` as the symbols they stand for.
 
+                                                        *rendown.sign.enabled*
+sign.enabled                                                  default: v:false
+        Also put the heading icons in the sign column.  Off by default because
+        it makes the sign column appear and shifts the text.
+
+                                                       *rendown.sign.priority*
+sign.priority                                                       default: 5
+        Priority of these signs, low so that signs from git or a linter win.
+
                                                         *rendown.table.border*
 table.border                                                   default: v:true
         Draw a line above and below each table.
