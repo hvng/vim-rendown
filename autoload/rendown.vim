@@ -19,6 +19,13 @@ export def DefineHighlights()
     for [group, target] in items(groups)
         execute 'highlight default link' group target
     endfor
+    highlight default RendownBold term=bold cterm=bold gui=bold
+    highlight default RendownItalic term=italic cterm=italic gui=italic
+    highlight default RendownBoldItalic term=bold,italic cterm=bold,italic gui=bold,italic
+    highlight default RendownStrike term=strikethrough cterm=strikethrough gui=strikethrough
+    highlight default link RendownMark Search
+    highlight default link RendownCodeSpan RendownCode
+    highlight default link RendownLink Underlined
     # No builtin group has a faint background.
     if &termguicolors || has('gui_running') || str2nr(&t_Co) >= 256
         if &background == 'dark'

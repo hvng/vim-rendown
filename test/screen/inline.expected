@@ -1,0 +1,24 @@
+Cursor line stays raw: **bold**.
+Some bold, italic, both and under.
+A strike and mark here.
+Code x = *1* and a ` b.
+A link and img.
+Auto https://example.com link.
+Nested a b c and snake_case_name.
+Not \*escaped\* and 2 * 3 * 4.
+
+
+**not bold in code**
+
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+~
+-- markdown top=1 cur=1 rows=24 --

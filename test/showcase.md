@@ -124,7 +124,7 @@ Text with ```inline triple backticks``` is not a fence.
 > [!NOTE]
 > Callouts are shown as plain quotes for now.
 
-Inline `code span`, [a link](https://example.com) and $x^2$ math stay as Vim's syntax shows them.
+Inline `code span`, **bold**, *italic*, ~~strike~~, ==mark== and [a link](https://example.com) are rendered; $x^2$ math is not yet.
 
 # Last heading
 

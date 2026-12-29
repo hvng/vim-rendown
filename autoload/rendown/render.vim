@@ -1,5 +1,6 @@
 vim9script
 
+import autoload 'rendown/inline.vim'
 import autoload 'rendown/parser.vim'
 
 const TYPES = {
@@ -14,6 +15,18 @@ const TYPES = {
     rendown_code_label: 'RendownCodeLabel',
     rendown_dash: 'RendownDash',
     rendown_quote: 'RendownQuote',
+    rendown_bold: 'RendownBold',
+    rendown_italic: 'RendownItalic',
+    rendown_bolditalic: 'RendownBoldItalic',
+    rendown_strike: 'RendownStrike',
+    rendown_mark: 'RendownMark',
+    rendown_code_span: 'RendownCodeSpan',
+    rendown_link: 'RendownLink',
+}
+const INLINE_TYPES = {
+    bold: 'rendown_bold', italic: 'rendown_italic', bolditalic: 'rendown_bolditalic',
+    strike: 'rendown_strike', mark: 'rendown_mark', code: 'rendown_code_span',
+    link: 'rendown_link', image: 'rendown_link',
 }
 const TYPE_NAMES = keys(TYPES)
 const MATCH_VAR = 'rendown_match'
@@ -163,6 +176,27 @@ def Quote(f: Frame, n: dict<any>)
     endfor
 enddef
 
+def Inline(f: Frame, lnum: number)
+    var cfg = f.cfg
+    for it in inline.Parse(Line(f.bufnr, lnum))
+        var kind = it.kind
+        var on = kind == 'code' ? cfg.code_span.enabled
+            : kind == 'link' || kind == 'image' ? cfg.link.enabled
+            : cfg.emphasis.enabled
+        if !on
+            continue
+        endif
+        for [s, e] in it.hide
+            f.Hide(lnum, s, e)
+        endfor
+        var type = INLINE_TYPES[kind]
+        if kind == 'link' || kind == 'image'
+            f.Icon(lnum, it.hide[0][0], get(cfg.link.icons, kind, ''), type)
+        endif
+        f.Highlight(lnum, it.text[0], it.text[1], type)
+    endfor
+enddef
+
 export def Clear(bufnr: number)
     var last = max([1, getbufinfo(bufnr)[0].linecount])
     prop_remove({types: TYPE_NAMES, bufnr: bufnr, all: true}, 1, last)
@@ -205,6 +239,11 @@ export def Draw(
                 Dash(f, n)
             elseif kind == 'quote' && cfg.quote.enabled
                 Quote(f, n)
+            endif
+        endfor
+        for lnum in range(top, min([bot, doc.n]))
+            if !parser.IsLiteral(doc, lnum)
+                Inline(f, lnum)
             endif
         endfor
     endfor

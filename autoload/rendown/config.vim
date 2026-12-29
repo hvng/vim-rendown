@@ -10,6 +10,7 @@ export const PRESETS = {
         dash: '─',
         quote: '▌',
         code_label: '',
+        link: {link: '', image: ''},
     },
     nerd: {
         heading: ['󰲡 ', '󰲣 ', '󰲥 ', '󰲧 ', '󰲩 ', '󰲫 '],
@@ -18,6 +19,7 @@ export const PRESETS = {
         dash: '─',
         quote: '▋',
         code_label: '󰅩 ',
+        link: {link: '󰌹 ', image: '󰥶 '},
     },
     ascii: {
         heading: ['', '', '', '', '', ''],
@@ -26,6 +28,7 @@ export const PRESETS = {
         dash: '-',
         quote: '|',
         code_label: '',
+        link: {link: '', image: ''},
     },
 }
 
@@ -42,6 +45,9 @@ export const DEFAULTS = {
     code: {enabled: true, min_width: 0, pad_right: 2},
     dash: {enabled: true, width: 0},
     quote: {enabled: true},
+    emphasis: {enabled: true},
+    code_span: {enabled: true},
+    link: {enabled: true},
 }
 
 export def Merge(base: dict<any>, over: dict<any>): dict<any>

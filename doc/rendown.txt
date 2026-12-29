@@ -14,8 +14,8 @@ with icons and colors.  The cursor line, and in Visual mode the selected
 lines, show the raw text so it can be edited.
 
 Rendered: ATX and setext headings, bullet lists, task list checkboxes,
-fenced code blocks, thematic breaks and block quotes.  YAML front matter is
-left alone.
+fenced code blocks, thematic breaks, block quotes, emphasis, inline code and
+links.  YAML front matter is left alone.
 
 Buffers whose 'filetype' is in |g:rendown|.filetypes are rendered when they
 are loaded.  While a window shows a rendered buffer, its 'conceallevel' is 2
@@ -111,6 +111,23 @@ dash.width                                                          default: 0
 quote.icons                                              default: from 'icons'
         String drawn in place of each `>` of a block quote.
 
+                                                    *rendown.emphasis.enabled*
+emphasis.enabled                                               default: v:true
+        Conceal the markers of `**bold**`, `*italic*`, `~~strike~~` and
+        `==mark==`, and highlight the text.
+
+                                                   *rendown.code_span.enabled*
+code_span.enabled                                              default: v:true
+        Conceal the backticks of inline code.
+
+                                                        *rendown.link.enabled*
+link.enabled                                                   default: v:true
+        Show only the text of `[text](url)`, `![alt](src)` and `<url>`.
+
+                                                          *rendown.link.icons*
+link.icons                                               default: from 'icons'
+        Dictionary with the keys 'link' and 'image'.
+
 Each construct can be switched off with its 'enabled' key, for example: >
 
         let g:rendown = {'dash': {'enabled': v:false}}
@@ -132,5 +149,12 @@ RendownCode              code block background
 RendownCodeLabel         code block language
 RendownDash              thematic break
 RendownQuote             block quote bar
+RendownBold              bold text
+RendownItalic            italic text
+RendownBoldItalic        bold italic text
+RendownStrike            struck through text
+RendownMark              highlighted text, links to Search
+RendownCodeSpan          inline code, links to RendownCode
+RendownLink              link text, links to Underlined
 
  vim:tw=78:et:ft=help:norl:

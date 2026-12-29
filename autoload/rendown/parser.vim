@@ -283,6 +283,19 @@ export def Range(doc: Doc, top: number, bot: number): list<dict<any>>
     return out
 enddef
 
+# Code blocks and front matter are left as they are, inline markup included.
+export def IsLiteral(doc: Doc, lnum: number): bool
+    if lnum <= doc.fm_end || !empty(doc.states[lnum].fence)
+        return true
+    endif
+    for node in doc.nodes[lnum]
+        if node.kind == 'code'
+            return true
+        endif
+    endfor
+    return false
+enddef
+
 export def Flatten(doc: Doc): list<dict<any>>
     var out: list<dict<any>> = []
     for emitted in doc.nodes
