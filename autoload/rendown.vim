@@ -202,6 +202,10 @@ export def Enable(bufnr: number = bufnr())
         tick: -1, doc: null_object, dirty: {}, cfg: config.Get(bufnr), timer: 0,
         listener: listener_add((b, _, _, _, changes) => OnChange(b, changes), bufnr),
     }
+    # Leave a completefunc the user set alone.
+    if state[bufnr].cfg.completion.enabled && getbufvar(bufnr, '&completefunc') == ''
+        setbufvar(bufnr, '&completefunc', 'rendown#complete#Func')
+    endif
     execute 'augroup' $'rendown_{bufnr}'
         autocmd!
         execute $'autocmd TextChanged,TextChangedI,TextChangedP <buffer={bufnr}> Schedule({bufnr})'
@@ -221,6 +225,9 @@ def Forget(bufnr: number)
     endif
     listener_remove(state[bufnr].listener)
     state->remove(bufnr)
+    if getbufvar(bufnr, '&completefunc') == 'rendown#complete#Func'
+        setbufvar(bufnr, '&completefunc', '')
+    endif
     execute $'silent! autocmd! rendown_{bufnr}'
     execute $'silent! augroup! rendown_{bufnr}'
 enddef

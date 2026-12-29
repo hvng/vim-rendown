@@ -40,6 +40,15 @@ COMMANDS                                                    *rendown-commands*
 :RendownRefresh          Reread |g:rendown| and |b:rendown| and redraw every
                          rendered buffer.
 
+COMPLETION                                                *rendown-completion*
+
+Rendered buffers get a 'completefunc', unless they already have one.  In
+Insert mode, CTRL-X CTRL-U after a list marker and `[` offers the checkbox
+states, and after `> [` the callout names: >
+
+    - [|        ->  [ ]  [x]  [-]
+    > [!wa|     ->  [!WARNING]
+<
 OPTIONS                                                      *rendown-options*
 
                                                        *g:rendown* *b:rendown*
@@ -147,6 +156,10 @@ sign.enabled                                                  default: v:false
                                                        *rendown.sign.priority*
 sign.priority                                                       default: 5
         Priority of these signs, low so that signs from git or a linter win.
+
+                                                  *rendown.completion.enabled*
+completion.enabled                                             default: v:true
+        Set 'completefunc', see |rendown-completion|.
 
                                                         *rendown.table.border*
 table.border                                                   default: v:true

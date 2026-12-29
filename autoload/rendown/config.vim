@@ -110,6 +110,7 @@ export const DEFAULTS = {
     link: {enabled: true},
     math: {enabled: true},
     sign: {enabled: false, priority: 5},
+    completion: {enabled: true},
     table: {enabled: true, border: true},
     callout: {
         enabled: true,
