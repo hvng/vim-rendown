@@ -11,10 +11,12 @@ const RE_CHECKBOX = '\v^\[([ xX\-])\]%(\s|$)'
 const RE_FRONTMATTER = '^---\s*$'
 const RE_TABLE_DELIM = '\v^\s*\|?\s*:?-+:?\s*%(\|\s*:?-+:?\s*)*\|?\s*$'
 const RE_PIPE = '\\\@<!|'
+const RE_CALLOUT = '\v^\[!(\w+)\]([-+]?)\s*'
 
 # `para` is 0 after anything but a paragraph line, 1 after one, and 2 after
 # one with a pipe, which a delimiter row turns into a table header.
-const EMPTY_STATE = {fence: {}, list: [], para: 0, table: false}
+# `quote` is '' outside block quotes, '>' in one, or the callout it opened as.
+const EMPTY_STATE = {fence: {}, list: [], para: 0, table: false, quote: ''}
 
 const CHECK_STATES = {' ': 'unchecked', 'x': 'checked', 'X': 'checked', '-': 'progress'}
 
@@ -44,7 +46,7 @@ def QuotePrefix(line: string): list<any>
 enddef
 
 def SameState(a: dict<any>, b: dict<any>): bool
-    if a.para != b.para || a.table != b.table || a.list != b.list
+    if a.para != b.para || a.table != b.table || a.quote != b.quote || a.list != b.list
         return false
     endif
     # A fence opened after the edit is a new node even if it starts on the
@@ -64,12 +66,15 @@ export class Doc
     public var n: number = 0
 endclass
 
-def State(fence: dict<any>, list: list<number>, para: number, table: bool,
-        old: dict<any>): dict<any>
-    if fence is old.fence && list == old.list && para == old.para && table == old.table
-        return old
-    endif
-    return {fence: fence, list: list, para: para, table: table}
+# Returns `st` with `changes` applied, or `st` itself if nothing changed, so
+# that unchanged lines share one state.
+def With(st: dict<any>, changes: dict<any>): dict<any>
+    for [k, v] in items(changes)
+        if k == 'fence' ? v isnot st.fence : v != st[k]
+            return extend(copy(st), changes)
+        endif
+    endfor
+    return st
 enddef
 
 def ParseLine(line: string, lnum: number, n: number, st: dict<any>): list<any>
@@ -77,14 +82,24 @@ def ParseLine(line: string, lnum: number, n: number, st: dict<any>): list<any>
     var emitted: list<dict<any>> = []
 
     var [qcols, off] = QuotePrefix(line)
-    if !empty(qcols)
-        emitted->add({kind: 'quote', lnum: lnum, cols: qcols})
-    endif
     var body = strpart(line, off)
+    var quote = ''
+    if !empty(qcols)
+        quote = st.quote == '' ? '>' : st.quote
+        var cm = st.quote == '' ? matchlist(body, RE_CALLOUT) : []
+        if !empty(cm)
+            quote = tolower(cm[1])
+            emitted->add({
+                kind: 'callout', lnum: lnum, name: quote,
+                col: off + 1, text_col: off + len(cm[0]) + 1,
+            })
+        endif
+        emitted->add({kind: 'quote', lnum: lnum, cols: qcols, callout: quote})
+    endif
 
     if st.table && empty(qcols) && body =~ RE_PIPE
         emitted->add({kind: 'table_row', lnum: lnum})
-        return [emitted, State(st.fence, list_stack, 0, true, st)]
+        return [emitted, With(st, {para: 0, table: true, quote: quote})]
     endif
 
     var fm = matchlist(body, RE_FENCE)
@@ -99,7 +114,9 @@ def ParseLine(line: string, lnum: number, n: number, st: dict<any>): list<any>
         if fm[1] == '' && off == 0
             list_stack = []
         endif
-        return [emitted, State(fence, list_stack, 0, false, st)]
+        return [emitted, With(st, {
+            fence: fence, list: list_stack, para: 0, table: false, quote: quote,
+        })]
     endif
 
     var am = matchlist(body, RE_ATX)
@@ -108,13 +125,13 @@ def ParseLine(line: string, lnum: number, n: number, st: dict<any>): list<any>
             kind: 'heading', lnum: lnum, level: len(am[2]),
             col: off + len(am[1]) + 1, text_col: off + len(am[0]) + 1,
         })
-        return [emitted, State(st.fence, [], 0, false, st)]
+        return [emitted, With(st, {list: [], para: 0, table: false, quote: quote})]
     endif
 
     if st.para == 2 && empty(qcols) && body =~ RE_PIPE && body =~ RE_TABLE_DELIM
         emitted->add({kind: 'table_row', lnum: lnum - 1, head: true})
         emitted->add({kind: 'table_delim', lnum: lnum})
-        return [emitted, State(st.fence, [], 0, true, st)]
+        return [emitted, With(st, {list: [], para: 0, table: true, quote: quote})]
     endif
 
     if st.para > 0 && empty(qcols)
@@ -124,13 +141,13 @@ def ParseLine(line: string, lnum: number, n: number, st: dict<any>): list<any>
                 kind: 'setext', lnum: lnum - 1, underline: lnum,
                 level: sm[1][0] == '=' ? 1 : 2,
             })
-            return [emitted, State(st.fence, list_stack, 0, false, st)]
+            return [emitted, With(st, {para: 0, table: false, quote: quote})]
         endif
     endif
 
     if body =~ RE_DASH
         emitted->add({kind: 'dash', lnum: lnum, col: off + 1})
-        return [emitted, State(st.fence, [], 0, false, st)]
+        return [emitted, With(st, {list: [], para: 0, table: false, quote: quote})]
     endif
 
     var bm = matchlist(body, RE_BULLET)
@@ -140,7 +157,9 @@ def ParseLine(line: string, lnum: number, n: number, st: dict<any>): list<any>
             list_stack = []
         endif
         var para = !empty(qcols) ? 0 : body =~ RE_PIPE ? 2 : 1
-        return [emitted, State(st.fence, list_stack, para, false, st)]
+        return [emitted, With(st, {
+            list: list_stack, para: para, table: false, quote: quote,
+        })]
     endif
 
     var indent = strdisplaywidth(!empty(bm) ? bm[1] : om[1])
@@ -162,7 +181,7 @@ def ParseLine(line: string, lnum: number, n: number, st: dict<any>): list<any>
         endif
         emitted->add(node)
     endif
-    return [emitted, State(st.fence, list_stack, 0, false, st)]
+    return [emitted, With(st, {list: list_stack, para: 0, table: false, quote: quote})]
 enddef
 
 # Parses from `from` to the end, appending to doc.nodes and doc.states.
@@ -204,11 +223,11 @@ def Scan(doc: Doc, lines: list<string>, from: number, start: dict<any>,
             if !empty(m) && m[1][0] == st.fence.char && len(m[1]) >= st.fence.len
                 st.fence.node.end = lnum
                 st.fence.node.closed = true
-                st = State({}, st.list, 0, false, st)
+                st = With(st, {fence: {}, para: 0})
             endif
             doc.nodes->add(NONE)
         elseif line !~ '\S'
-            st = State(st.fence, st.list, 0, false, st)
+            st = With(st, {para: 0, table: false, quote: ''})
             doc.nodes->add(NONE)
         else
             var [emitted, next] = ParseLine(line, lnum, n, st)

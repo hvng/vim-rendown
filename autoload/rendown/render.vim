@@ -31,6 +31,7 @@ const INLINE_TYPES = {
     link: 'rendown_link', image: 'rendown_link',
 }
 const TYPE_NAMES = keys(TYPES)
+var callout_types: list<string> = []
 const MATCH_VAR = 'rendown_match'
 
 for [name, hl] in items(TYPES)
@@ -171,12 +172,44 @@ def Dash(f: Frame, n: dict<any>)
     endif
 enddef
 
+# Callouts can be added by the user with any highlight group, so their prop
+# types are made on first use.
+def CalloutType(hl: string): string
+    var name = 'rendown_callout_' .. hl
+    if empty(prop_type_get(name))
+        prop_type_add(name, {highlight: hl})
+        callout_types->add(name)
+    endif
+    return name
+enddef
+
+def CalloutKind(f: Frame, name: string): dict<any>
+    return f.cfg.callout.enabled ? get(f.cfg.callout.kinds, name, {}) : {}
+enddef
+
 def Quote(f: Frame, n: dict<any>)
     var cfg = f.cfg
+    var kind = CalloutKind(f, n.callout)
+    var type = empty(kind) ? 'rendown_quote' : CalloutType(kind.hl)
     for col in n.cols
         f.Hide(n.lnum, col, col + 1)
-        f.Icon(n.lnum, col, cfg.quote.icons, 'rendown_quote')
+        f.Icon(n.lnum, col, cfg.quote.icons, type)
     endfor
+enddef
+
+def Callout(f: Frame, n: dict<any>)
+    var kind = CalloutKind(f, n.name)
+    if empty(kind)
+        return
+    endif
+    var type = CalloutType(kind.hl)
+    var eol = LineEnd(f.bufnr, n.lnum)
+    var icon = get(f.cfg.callout.icons, n.name, get(kind, 'icon', ''))
+    var custom = n.text_col < eol
+    var label = (icon == '' ? '' : icon .. ' ') .. (custom ? '' : kind.title)
+    f.Hide(n.lnum, n.col, n.text_col)
+    f.Icon(n.lnum, n.col, label, type)
+    f.Highlight(n.lnum, n.text_col, eol, type)
 enddef
 
 # Byte columns of the pipes that separate cells, skipping escaped ones and
@@ -311,7 +344,7 @@ enddef
 
 export def Clear(bufnr: number)
     var last = max([1, getbufinfo(bufnr)[0].linecount])
-    prop_remove({types: TYPE_NAMES, bufnr: bufnr, all: true}, 1, last)
+    prop_remove({types: TYPE_NAMES + callout_types, bufnr: bufnr, all: true}, 1, last)
 enddef
 
 export def ClearWindow(winid: number)
@@ -351,6 +384,8 @@ export def Draw(
                 Dash(f, n)
             elseif kind == 'quote' && cfg.quote.enabled
                 Quote(f, n)
+            elseif kind == 'callout'
+                Callout(f, n)
             elseif kind == 'table_row' && cfg.table.enabled
                 TableRow(f, n)
             elseif kind == 'table_delim' && cfg.table.enabled

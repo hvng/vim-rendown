@@ -115,16 +115,35 @@ ___
 
 Text with ```inline triple backticks``` is not a fence.
 
-## Not rendered yet (prototype)
+## Inline
 
-| Table | Stays |
-|-------|-------|
-| raw   | text  |
+Inline `code span`, **bold**, *italic*, ***both***, ~~strike~~, ==mark==,
+[a link](https://example.com), ![an image](a.png) and <https://example.com>.
+
+## Tables
+
+| Fruit  | Qty | Note            |
+|:-------|----:|:---------------:|
+| apple  |   3 | `a | b` in code |
+| pear   |  12 | **ripe**        |
+
+## Callouts
 
 > [!NOTE]
-> Callouts are shown as plain quotes for now.
+> Useful information.
 
-Inline `code span`, **bold**, *italic*, ~~strike~~, ==mark== and [a link](https://example.com) are rendered; $x^2$ math is not yet.
+> [!TIP] A custom title
+> Helpful advice.
+
+> [!WARNING]
+> Urgent info.
+
+> [!CAUTION]
+> Risky stuff.
+
+## Not rendered yet
+
+Math like $x^2$ is left alone.
 
 # Last heading
 

@@ -24,3 +24,11 @@ def g:Test_unknown_preset_falls_back()
     assert_equal(config.PRESETS.unicode.dash, config.Get().dash.icons)
     unlet g:rendown
 enddef
+
+def g:Test_custom_callout()
+    g:rendown = {callout: {kinds: {idea: {title: 'Idea', hl: 'Todo', icon: '*'}}}}
+    var cfg = config.Get()
+    assert_equal('Idea', cfg.callout.kinds.idea.title)
+    assert_equal('Note', cfg.callout.kinds.note.title)
+    unlet g:rendown
+enddef

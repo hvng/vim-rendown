@@ -27,6 +27,11 @@ export def DefineHighlights()
     highlight default link RendownCodeSpan RendownCode
     highlight default link RendownLink Underlined
     highlight default link RendownTableBorder Delimiter
+    highlight default link RendownCalloutNote Identifier
+    highlight default link RendownCalloutTip String
+    highlight default link RendownCalloutImportant Special
+    highlight default link RendownCalloutWarning Type
+    highlight default link RendownCalloutCaution WarningMsg
     highlight default RendownTableHead term=bold cterm=bold gui=bold
     # No builtin group has a faint background.
     if &termguicolors || has('gui_running') || str2nr(&t_Co) >= 256

@@ -7,6 +7,7 @@ const POOL = [
     '```', '```py', '~~~', '````', '  ```', 'x ```y``` z',
     '> q', '> > q', '> - q', '> # qh', '    code',
     '| a | b |', '|---|:-:|', 'a | b', '--- | ---', '| x |',
+    '> [!NOTE]', '> [!tip] Title', '> [!WARNING]-',
 ]
 
 var seed: list<number>

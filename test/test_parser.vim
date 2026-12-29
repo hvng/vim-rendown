@@ -113,3 +113,13 @@ def g:Test_table()
     # A row without a pipe ends the table.
     assert_equal(['table_row', 'table_delim'], Kinds(['|a|', '|-|', 'plain']))
 enddef
+
+def g:Test_callout()
+    var nodes = Nodes(['> [!Note] Custom', '> body', '', '> [!TIP]', '> > nested'])
+    assert_equal({kind: 'callout', lnum: 1, name: 'note', col: 3, text_col: 11}, nodes[0])
+    assert_equal(['note', 'note', 'tip', 'tip'], nodes
+        ->copy()->filter((_, n) => n.kind == 'quote')->map((_, n) => n.callout))
+    # Only the first line of a quote can open a callout.
+    nodes = Nodes(['> text', '> [!NOTE]'])
+    assert_equal(['>', '>'], nodes->mapnew((_, n) => n.callout))
+enddef

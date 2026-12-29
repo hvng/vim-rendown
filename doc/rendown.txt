@@ -14,8 +14,8 @@ with icons and colors.  The cursor line, and in Visual mode the selected
 lines, show the raw text so it can be edited.
 
 Rendered: ATX and setext headings, bullet lists, task list checkboxes,
-fenced code blocks, thematic breaks, block quotes, pipe tables, emphasis,
-inline code and links.  YAML front matter is left alone.
+fenced code blocks, thematic breaks, block quotes, callouts, pipe tables,
+emphasis, inline code and links.  YAML front matter is left alone.
 
 Tables are drawn with the column widths they have in the file, so they look
 best when the pipes are lined up.
@@ -141,6 +141,24 @@ table.icons                                              default: from 'icons'
         'middle' and 'bottom', each a string of the left, inner and right
         junctions, e.g. `'┌┬┐'`.
 
+                                                       *rendown.callout.kinds*
+callout.kinds                                               default: see below
+        Dictionary of callouts, keyed by the lowercase name used in
+        `> [!NAME]`.  Each entry has a 'title', the highlight group 'hl', and
+        optionally an 'icon'.  Add your own: >
+
+            let g:rendown = {'callout': {'kinds': {
+                  \ 'idea': {'title': 'Idea', 'hl': 'Todo', 'icon': '*'}}}}
+<
+        The defaults are GitHub's note, tip, important, warning and caution,
+        plus Obsidian's abstract, info, todo, success, question, failure,
+        danger, bug, example and quote, and their aliases.  Unknown names are
+        shown as plain quotes.
+
+                                                       *rendown.callout.icons*
+callout.icons                                            default: from 'icons'
+        Dictionary of icons by callout name.  Wins over the 'icon' of a kind.
+
 Each construct can be switched off with its 'enabled' key, for example: >
 
         let g:rendown = {'dash': {'enabled': v:false}}
@@ -171,5 +189,10 @@ RendownCodeSpan          inline code, links to RendownCode
 RendownLink              link text, links to Underlined
 RendownTableBorder       table borders, links to Delimiter
 RendownTableHead         table header row
+RendownCalloutNote       note callouts, links to Identifier
+RendownCalloutTip        tip callouts, links to String
+RendownCalloutImportant  important callouts, links to Special
+RendownCalloutWarning    warning callouts, links to Type
+RendownCalloutCaution    caution callouts, links to WarningMsg
 
  vim:tw=78:et:ft=help:norl:
