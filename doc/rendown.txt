@@ -15,7 +15,8 @@ mode the selected lines show the raw text so it can be edited.
 
 Rendered: ATX and setext headings, bullet lists, task list checkboxes,
 fenced code blocks, thematic breaks, block quotes, callouts, pipe tables,
-emphasis, inline code and links.  YAML front matter is left alone.
+emphasis, inline code, links and inline math.  YAML front matter is left
+alone.
 
 Tables are drawn with the column widths they have in the file, so they look
 best when the pipes are lined up.
@@ -133,6 +134,11 @@ link.enabled                                                   default: v:true
 link.icons                                               default: from 'icons'
         Dictionary with the keys 'link' and 'image'.
 
+                                                        *rendown.math.enabled*
+math.enabled                                                   default: v:true
+        Hide the `$` around inline math and show common LaTeX commands such
+        as `\alpha` or `\le` as the symbols they stand for.
+
                                                         *rendown.table.border*
 table.border                                                   default: v:true
         Draw a line above and below each table.
@@ -189,6 +195,7 @@ RendownStrike            struck through text
 RendownMark              highlighted text, links to Search
 RendownCodeSpan          inline code, links to RendownCode
 RendownLink              link text, links to Underlined
+RendownMath              inline math, links to Special
 RendownTableBorder       table borders, links to Delimiter
 RendownTableHead         table header row
 RendownCalloutNote       note callouts, links to Identifier

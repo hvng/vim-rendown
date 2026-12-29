@@ -26,6 +26,7 @@ export def DefineHighlights()
     highlight default link RendownMark Search
     highlight default link RendownCodeSpan RendownCode
     highlight default link RendownLink Underlined
+    highlight default link RendownMath Special
     highlight default link RendownTableBorder Delimiter
     highlight default link RendownCalloutNote Identifier
     highlight default link RendownCalloutTip String

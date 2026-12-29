@@ -6,11 +6,11 @@ A link and img.
 Auto https://example.com link.
 Nested a b c and snake_case_name.
 Not \*escaped\* and 2 * 3 * 4.
+Math α ≤ β, x^2 and $5 or $10.
 
 
 **not bold in code**
 
-~
 ~
 ~
 ~

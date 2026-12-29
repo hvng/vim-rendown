@@ -12,8 +12,6 @@ and the line under the cursor goes back to plain Markdown so you can edit it.
 There's no Treesitter and no external program involved: a small Vim9 script
 parser does the work, so there's no grammar to break when something upgrades.
 
-Math isn't rendered yet.
-
 ## Installation
 
 Requires Vim 9.1 or newer, with `+textprop` and `+conceal`.  For

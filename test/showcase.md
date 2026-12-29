@@ -141,9 +141,9 @@ Inline `code span`, **bold**, *italic*, ***both***, ~~strike~~, ==mark==,
 > [!CAUTION]
 > Risky stuff.
 
-## Not rendered yet
+## Math
 
-Math like $x^2$ is left alone.
+Inline math: $\alpha \le \beta$, $\sum x_i \to \infty$ and $x^2$, but $5 and $10 stay text.
 
 # Last heading
 

@@ -21,6 +21,7 @@ const TYPES = {
     rendown_strike: 'RendownStrike',
     rendown_mark: 'RendownMark',
     rendown_code_span: 'RendownCodeSpan',
+    rendown_math: 'RendownMath',
     rendown_link: 'RendownLink',
     rendown_table: 'RendownTableBorder',
     rendown_table_head: 'RendownTableHead',
@@ -28,7 +29,7 @@ const TYPES = {
 const INLINE_TYPES = {
     bold: 'rendown_bold', italic: 'rendown_italic', bolditalic: 'rendown_bolditalic',
     strike: 'rendown_strike', mark: 'rendown_mark', code: 'rendown_code_span',
-    link: 'rendown_link', image: 'rendown_link',
+    math: 'rendown_math', link: 'rendown_link', image: 'rendown_link',
 }
 const TYPE_NAMES = keys(TYPES)
 var callout_types: list<string> = []
@@ -289,6 +290,9 @@ def TableRow(f: Frame, n: dict<any>)
         if it.kind == 'link' || it.kind == 'image'
             w -= strdisplaywidth(get(f.cfg.link.icons, it.kind, ''))
         endif
+        for [s, e, sym] in get(it, 'subs', [])
+            w += strdisplaywidth(strpart(text, s - 1, e - s)) - strdisplaywidth(sym)
+        endfor
         var close = pipes->copy()->filter((_, c) => c >= it.hide[-1][1])
         if !empty(close)
             pad[close[0]] = get(pad, close[0], 0) + w
@@ -323,6 +327,7 @@ def InlineItems(f: Frame, text: string): list<dict<any>>
     var cfg = f.cfg
     return inline.Parse(text)->filter((_, it) =>
         it.kind == 'code' ? cfg.code_span.enabled
+        : it.kind == 'math' ? cfg.math.enabled
         : it.kind == 'link' || it.kind == 'image' ? cfg.link.enabled
         : cfg.emphasis.enabled)
 enddef
@@ -338,6 +343,10 @@ def Inline(f: Frame, lnum: number)
         if kind == 'link' || kind == 'image'
             f.Icon(lnum, it.hide[0][0], get(cfg.link.icons, kind, ''), type)
         endif
+        for [s, e, sym] in get(it, 'subs', [])
+            f.Hide(lnum, s, e)
+            f.Icon(lnum, s, sym, type)
+        endfor
         f.Highlight(lnum, it.text[0], it.text[1], type)
     endfor
 enddef

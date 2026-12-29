@@ -56,3 +56,15 @@ def g:Test_links()
     assert_equal([], Spans('[not a link]'))
     assert_equal([['code', '[a](b)']], Spans('`[a](b)`'))
 enddef
+
+def g:Test_math()
+    assert_equal([['math', 'x^2']], Spans('so $x^2$ here'))
+    assert_equal([['math', '\alpha + b']], Spans('$$\alpha + b$$'))
+    assert_equal([], Spans('costs $5 and $10'))
+    assert_equal([], Spans('$ x $'))
+    assert_equal([], Spans('\$x$'))
+    # Math is opaque: no emphasis inside it.
+    assert_equal([['math', 'a*b*c']], Spans('$a*b*c$'))
+    var it = inline.Parse('$\alpha \le \foo$')[0]
+    assert_equal([[2, 8, 'α'], [9, 12, '≤']], it.subs)
+enddef
