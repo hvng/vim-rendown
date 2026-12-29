@@ -97,15 +97,16 @@ def RestoreWindow(winid: number)
     render.ClearWindow(winid)
 enddef
 
+# Only the current window reveals lines.  Text properties belong to the
+# buffer, so a line revealed for one window is revealed in all of them, and
+# revealing every window's cursor line would leave raw lines all over.
 def RevealLines(bufnr: number, cfg: dict<any>): dict<bool>
     var lines: dict<bool> = {}
-    if !cfg.anti_conceal.enabled
+    if !cfg.anti_conceal.enabled || bufnr != bufnr()
         return lines
     endif
-    for winid in win_findbuf(bufnr)
-        lines[getcurpos(winid)[1]] = true
-    endfor
-    if bufnr == bufnr() && mode() =~ "^[vV\<C-v>]"
+    lines[line('.')] = true
+    if mode() =~ "^[vV\<C-v>]"
         var [a, b] = sort([line('v'), line('.')], 'n')
         for lnum in range(a, b)
             lines[lnum] = true
@@ -265,6 +266,12 @@ enddef
 
 # Matches are per window, unlike text properties.
 export def OnWinEnter()
+    # The window we came from may show a buffer whose revealed line has to be
+    # drawn again now that its window isn't current.
+    var prev = winbufnr(winnr('#'))
+    if prev > 0 && prev != bufnr() && Enabled(prev)
+        Render(prev)
+    endif
     if Enabled(bufnr())
         Render(bufnr())
     elseif getwinvar(0, 'rendown_saved', {}) != {}

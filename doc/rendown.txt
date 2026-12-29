@@ -10,8 +10,8 @@ This plugin is only available if Vim was compiled with |+textprop| and
 INTRODUCTION                                                         *rendown*
 
 rendown.vim draws Markdown in place: the markup is concealed and replaced
-with icons and colors.  The cursor line, and in Visual mode the selected
-lines, show the raw text so it can be edited.
+with icons and colors.  In the current window, the cursor line and in Visual
+mode the selected lines show the raw text so it can be edited.
 
 Rendered: ATX and setext headings, bullet lists, task list checkboxes,
 fenced code blocks, thematic breaks, block quotes, callouts, pipe tables,
@@ -75,7 +75,9 @@ margin                                                             default: 10
 
                                                 *rendown.anti_conceal.enabled*
 anti_conceal.enabled                                           default: v:true
-        Show raw Markdown on the cursor line and the Visual selection.
+        Show raw Markdown on the cursor line and the Visual selection of the
+        current window.  Other windows on the same buffer show these lines
+        raw as well, since text properties can't differ between windows.
 
                                                        *rendown.heading.icons*
 heading.icons                                            default: from 'icons'
