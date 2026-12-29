@@ -5,7 +5,11 @@ syntax on
 runtime plugin/rendown.vim
 filetype detect
 if exists('$RENDOWN_SETUP')
-    execute 'source' $RENDOWN_SETUP
+    try
+        execute 'source' $RENDOWN_SETUP
+    catch
+        v:errors->add(v:exception .. ' @ ' .. v:throwpoint)
+    endtry
 endif
 def Dump(_: number)
     redraw

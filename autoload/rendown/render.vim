@@ -1,5 +1,7 @@
 vim9script
 
+import autoload 'rendown/parser.vim'
+
 const TYPES = {
     rendown_h1: 'RendownH1', rendown_h2: 'RendownH2', rendown_h3: 'RendownH3',
     rendown_h4: 'RendownH4', rendown_h5: 'RendownH5', rendown_h6: 'RendownH6',
@@ -22,35 +24,55 @@ for [name, hl] in items(TYPES)
     endif
 endfor
 
-# Nodes can stick out of the range, and props out there would never get
-# cleared.
-def InRange(f: dict<any>, lnum: number): bool
-    return lnum >= f.top && lnum <= f.bot
-enddef
+# Collects what one Draw() puts on screen.  A class, since passing a
+# Dictionary to a function makes Vim walk all of it to check its type.
+class Frame
+    var bufnr: number
+    var cfg: dict<any>
+    var reveal: dict<bool>
+    var width: number
+    public var top: number = 0
+    public var bot: number = 0
+    var conceal: list<list<number>> = []
+    var props: list<list<any>> = []
 
-def Hide(f: dict<any>, lnum: number, col: number, end_col: number)
-    if end_col > col && InRange(f, lnum) && !has_key(f.reveal, lnum)
-        f.conceal->add([lnum, col, end_col - col])
-    endif
-enddef
+    def new(this.bufnr, this.cfg, this.reveal, this.width)
+    enddef
 
-def Icon(f: dict<any>, lnum: number, col: number, text: string, type: string)
-    if text != '' && InRange(f, lnum) && !has_key(f.reveal, lnum)
-        f.props->add([lnum, col, {type: type, text: text}])
-    endif
-enddef
+    # Nodes can stick out of the range, and props out there would never get
+    # cleared.
+    def InRange(lnum: number): bool
+        return lnum >= this.top && lnum <= this.bot
+    enddef
 
-def Highlight(f: dict<any>, lnum: number, col: number, end_col: number, type: string)
-    if end_col > col && InRange(f, lnum)
-        f.props->add([lnum, col, {type: type, end_col: end_col}])
-    endif
-enddef
+    def Revealed(lnum: number): bool
+        return has_key(this.reveal, lnum)
+    enddef
 
-def After(f: dict<any>, lnum: number, text: string, type: string)
-    if text != '' && InRange(f, lnum)
-        f.props->add([lnum, 0, {type: type, text: text, text_align: 'after'}])
-    endif
-enddef
+    def Hide(lnum: number, col: number, end_col: number)
+        if end_col > col && this.InRange(lnum) && !this.Revealed(lnum)
+            this.conceal->add([lnum, col, end_col - col])
+        endif
+    enddef
+
+    def Icon(lnum: number, col: number, text: string, type: string)
+        if text != '' && this.InRange(lnum) && !this.Revealed(lnum)
+            this.props->add([lnum, col, {type: type, text: text}])
+        endif
+    enddef
+
+    def Highlight(lnum: number, col: number, end_col: number, type: string)
+        if end_col > col && this.InRange(lnum)
+            this.props->add([lnum, col, {type: type, end_col: end_col}])
+        endif
+    enddef
+
+    def After(lnum: number, text: string, type: string)
+        if text != '' && this.InRange(lnum)
+            this.props->add([lnum, 0, {type: type, text: text, text_align: 'after'}])
+        endif
+    enddef
+endclass
 
 def Line(bufnr: number, lnum: number): string
     return get(getbufline(bufnr, lnum), 0, '')
@@ -60,42 +82,46 @@ def LineEnd(bufnr: number, lnum: number): number
     return len(Line(bufnr, lnum)) + 1
 enddef
 
-def Heading(f: dict<any>, cfg: dict<any>, n: dict<any>)
+def Heading(f: Frame, n: dict<any>)
+    var cfg = f.cfg
     var type = 'rendown_h' .. n.level
-    Hide(f, n.lnum, n.col, n.text_col)
-    Icon(f, n.lnum, n.col, get(cfg.heading.icons, n.level - 1, ''), type)
-    Highlight(f, n.lnum, n.text_col, LineEnd(f.bufnr, n.lnum), type)
+    f.Hide(n.lnum, n.col, n.text_col)
+    f.Icon(n.lnum, n.col, get(cfg.heading.icons, n.level - 1, ''), type)
+    f.Highlight(n.lnum, n.text_col, LineEnd(f.bufnr, n.lnum), type)
 enddef
 
-def Setext(f: dict<any>, cfg: dict<any>, n: dict<any>)
+def Setext(f: Frame, n: dict<any>)
+    var cfg = f.cfg
     var type = 'rendown_h' .. n.level
     var text = Line(f.bufnr, n.lnum)
     var col = len(matchstr(text, '^\s*')) + 1
-    if !has_key(f.reveal, n.underline)
-        Icon(f, n.lnum, col, get(cfg.heading.icons, n.level - 1, ''), type)
+    if !f.Revealed(n.underline)
+        f.Icon(n.lnum, col, get(cfg.heading.icons, n.level - 1, ''), type)
     endif
-    Highlight(f, n.lnum, col, len(text) + 1, type)
-    Hide(f, n.underline, 1, LineEnd(f.bufnr, n.underline))
+    f.Highlight(n.lnum, col, len(text) + 1, type)
+    f.Hide(n.underline, 1, LineEnd(f.bufnr, n.underline))
 enddef
 
-def Bullet(f: dict<any>, cfg: dict<any>, n: dict<any>)
+def Bullet(f: Frame, n: dict<any>)
+    var cfg = f.cfg
     if has_key(n, 'checkbox') && cfg.checkbox.enabled
         var cb = n.checkbox
-        Hide(f, n.lnum, n.col, cb.end_col + 1)
+        f.Hide(n.lnum, n.col, cb.end_col + 1)
         var icon = get(cfg.checkbox.icons, cb.state, '')
-        Icon(f, n.lnum, n.col, icon, 'rendown_' .. cb.state)
+        f.Icon(n.lnum, n.col, icon, 'rendown_' .. cb.state)
         if cb.state == 'checked'
             var eol = LineEnd(f.bufnr, n.lnum)
-            Highlight(f, n.lnum, cb.end_col + 1, eol, 'rendown_checked_text')
+            f.Highlight(n.lnum, cb.end_col + 1, eol, 'rendown_checked_text')
         endif
     elseif cfg.bullet.enabled && !empty(cfg.bullet.icons)
         var icons = cfg.bullet.icons
-        Hide(f, n.lnum, n.col, n.col + 1)
-        Icon(f, n.lnum, n.col, icons[n.level % len(icons)], 'rendown_bullet')
+        f.Hide(n.lnum, n.col, n.col + 1)
+        f.Icon(n.lnum, n.col, icons[n.level % len(icons)], 'rendown_bullet')
     endif
 enddef
 
-def Code(f: dict<any>, cfg: dict<any>, n: dict<any>)
+def Code(f: Frame, n: dict<any>)
+    var cfg = f.cfg
     var body = getbufline(f.bufnr, n.start + 1, n.closed ? n.end - 1 : n.end)
     var label = n.lang == '' ? '' : cfg.code.label .. n.lang
     var width = max([cfg.code.min_width, strdisplaywidth(label)]
@@ -105,33 +131,35 @@ def Code(f: dict<any>, cfg: dict<any>, n: dict<any>)
         var text = Line(f.bufnr, lnum)
         var shown = strdisplaywidth(text)
         var is_fence = lnum == n.start || (n.closed && lnum == n.end)
-        if is_fence && !has_key(f.reveal, lnum)
-            Hide(f, lnum, n.col, len(text) + 1)
+        if is_fence && !f.Revealed(lnum)
+            f.Hide(lnum, n.col, len(text) + 1)
             shown = strdisplaywidth(strpart(text, 0, n.col - 1))
             if lnum == n.start && label != ''
-                Icon(f, lnum, n.col, label, 'rendown_code_label')
+                f.Icon(lnum, n.col, label, 'rendown_code_label')
                 shown += strdisplaywidth(label)
             endif
         endif
-        Highlight(f, lnum, 1, len(text) + 1, 'rendown_code')
-        After(f, lnum, repeat(' ', width - shown), 'rendown_code')
+        f.Highlight(lnum, 1, len(text) + 1, 'rendown_code')
+        f.After(lnum, repeat(' ', width - shown), 'rendown_code')
     endfor
 enddef
 
-def Dash(f: dict<any>, cfg: dict<any>, n: dict<any>)
-    Hide(f, n.lnum, n.col, LineEnd(f.bufnr, n.lnum))
-    if !has_key(f.reveal, n.lnum)
+def Dash(f: Frame, n: dict<any>)
+    var cfg = f.cfg
+    f.Hide(n.lnum, n.col, LineEnd(f.bufnr, n.lnum))
+    if !f.Revealed(n.lnum)
         # Concealed text still takes up room, and the last column stays empty.
         var raw = strdisplaywidth(Line(f.bufnr, n.lnum))
         var count = cfg.dash.width > 0 ? cfg.dash.width : f.width - raw - 1
-        After(f, n.lnum, repeat(cfg.dash.icons, count), 'rendown_dash')
+        f.After(n.lnum, repeat(cfg.dash.icons, count), 'rendown_dash')
     endif
 enddef
 
-def Quote(f: dict<any>, cfg: dict<any>, n: dict<any>)
+def Quote(f: Frame, n: dict<any>)
+    var cfg = f.cfg
     for col in n.cols
-        Hide(f, n.lnum, col, col + 1)
-        Icon(f, n.lnum, col, cfg.quote.icons, 'rendown_quote')
+        f.Hide(n.lnum, col, col + 1)
+        f.Icon(n.lnum, col, cfg.quote.icons, 'rendown_quote')
     endfor
 enddef
 
@@ -151,17 +179,14 @@ enddef
 # Props are per buffer, so all visible ranges are drawn in one go.  Drawing
 # window by window would double them up where windows overlap.
 export def Draw(
-        bufnr: number, cfg: dict<any>, nodes: list<dict<any>>,
+        bufnr: number, cfg: dict<any>, doc: parser.Doc,
         ranges: list<list<number>>, reveal: dict<bool>, width: number
 ): list<list<number>>
-    var f = {
-        bufnr: bufnr, reveal: reveal, width: width,
-        conceal: [], props: [], top: 0, bot: 0,
-    }
+    var f = Frame.new(bufnr, cfg, reveal, width)
     for [top, bot] in ranges
         f.top = top
         f.bot = bot
-        for n in nodes
+        for n in parser.Range(doc, top, bot + 1)
             var first = has_key(n, 'start') ? n.start : n.lnum
             var last = has_key(n, 'end') ? n.end : get(n, 'underline', n.lnum)
             if last < top || first > bot
@@ -169,17 +194,17 @@ export def Draw(
             endif
             var kind = n.kind
             if kind == 'heading' && cfg.heading.enabled
-                Heading(f, cfg, n)
+                Heading(f, n)
             elseif kind == 'setext' && cfg.heading.enabled
-                Setext(f, cfg, n)
+                Setext(f, n)
             elseif kind == 'bullet'
-                Bullet(f, cfg, n)
+                Bullet(f, n)
             elseif kind == 'code' && cfg.code.enabled
-                Code(f, cfg, n)
+                Code(f, n)
             elseif kind == 'dash' && cfg.dash.enabled
-                Dash(f, cfg, n)
+                Dash(f, n)
             elseif kind == 'quote' && cfg.quote.enabled
-                Quote(f, cfg, n)
+                Quote(f, n)
             endif
         endfor
     endfor

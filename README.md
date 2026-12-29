@@ -16,7 +16,7 @@ Tables, inline spans, callouts and math aren't rendered yet.
 
 ## Installation
 
-Requires Vim 9.0.0067 or newer, with `+textprop` and `+conceal`.  For
+Requires Vim 9.1 or newer, with `+textprop` and `+conceal`.  For
 Neovim, see [render-markdown.nvim][].
 
 Install using your favorite package manager, or use Vim's built-in package

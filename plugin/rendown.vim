@@ -9,8 +9,8 @@ if exists('g:loaded_rendown')
 endif
 let g:loaded_rendown = 1
 
-" Virtual text needs 9.0.0067.
-if !has('patch-9.0.0067') || !has('textprop') || !has('conceal')
+" Vim 9.1 for stable classes.
+if v:version < 901 || !has('textprop') || !has('conceal')
     finish
 endif
 

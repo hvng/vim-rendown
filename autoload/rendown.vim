@@ -35,14 +35,31 @@ def Enabled(bufnr: number): bool
     return has_key(state, bufnr)
 enddef
 
-def Nodes(bufnr: number): list<dict<any>>
+def OnChange(bufnr: number, changes: list<dict<any>>)
+    if !Enabled(bufnr)
+        return
+    endif
     var s = state[bufnr]
+    for change in changes
+        s.dirty = parser.AddChange(s.dirty, change)
+    endfor
+enddef
+
+def Doc(bufnr: number): parser.Doc
+    var s = state[bufnr]
+    listener_flush(bufnr)
     var tick = getbufvar(bufnr, 'changedtick')
     if s.tick != tick
-        s.nodes = parser.Parse(getbufline(bufnr, 1, '$'))
+        var lines = getbufline(bufnr, 1, '$')
+        # Without a recorded change (e.g. the first render) only a full parse
+        # is safe.
+        s.doc = s.doc == null_object || empty(s.dirty)
+            ? parser.Parse(lines)
+            : parser.Update(s.doc, lines, s.dirty)
+        s.dirty = {}
         s.tick = tick
     endif
-    return s.nodes
+    return s.doc
 enddef
 
 def SetupWindow(winid: number)
@@ -122,7 +139,7 @@ export def Render(bufnr: number = bufnr())
     endfor
     var reveal = RevealLines(bufnr, s.cfg)
     var conceal = render.Draw(
-        bufnr, s.cfg, Nodes(bufnr), MergeRanges(ranges), reveal, narrowest)
+        bufnr, s.cfg, Doc(bufnr), MergeRanges(ranges), reveal, narrowest)
     for winid in wins
         SetupWindow(winid)
         render.Conceal(winid, conceal)
@@ -165,7 +182,10 @@ export def Enable(bufnr: number = bufnr())
         DefineHighlights()
         highlights_defined = true
     endif
-    state[bufnr] = {tick: -1, nodes: [], cfg: config.Get(bufnr), timer: 0}
+    state[bufnr] = {
+        tick: -1, doc: null_object, dirty: {}, cfg: config.Get(bufnr), timer: 0,
+        listener: listener_add((b, _, _, _, changes) => OnChange(b, changes), bufnr),
+    }
     execute 'augroup' $'rendown_{bufnr}'
         autocmd!
         execute $'autocmd TextChanged,TextChangedI,TextChangedP <buffer={bufnr}> Schedule({bufnr})'
@@ -183,6 +203,7 @@ def Forget(bufnr: number)
     if state[bufnr].timer != 0
         timer_stop(state[bufnr].timer)
     endif
+    listener_remove(state[bufnr].listener)
     state->remove(bufnr)
     execute $'silent! autocmd! rendown_{bufnr}'
     execute $'silent! augroup! rendown_{bufnr}'
