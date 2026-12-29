@@ -1,0 +1,136 @@
+*rendown.txt*  Render Markdown in the buffer you edit
+
+Author:  Hung Nguyen
+Repo:    https://github.com/hvng/vim-rendown
+License: MIT
+
+This plugin is only available if Vim was compiled with |+textprop| and
+|+conceal|, and is version 9.0.0067 or newer.
+
+INTRODUCTION                                                         *rendown*
+
+rendown.vim draws Markdown in place: the markup is concealed and replaced
+with icons and colors.  The cursor line, and in Visual mode the selected
+lines, show the raw text so it can be edited.
+
+Rendered: ATX and setext headings, bullet lists, task list checkboxes,
+fenced code blocks, thematic breaks and block quotes.  YAML front matter is
+left alone.
+
+Buffers whose 'filetype' is in |g:rendown|.filetypes are rendered when they
+are loaded.  While a window shows a rendered buffer, its 'conceallevel' is 2
+and 'concealcursor' is empty; both are restored when rendering stops.
+
+COMMANDS                                                    *rendown-commands*
+
+                                                              *:RendownEnable*
+:RendownEnable           Render the current buffer.
+
+                                                             *:RendownDisable*
+:RendownDisable          Stop rendering the current buffer.
+
+                                                              *:RendownToggle*
+:RendownToggle           Toggle rendering of the current buffer.
+
+                                                             *:RendownRefresh*
+:RendownRefresh          Reread |g:rendown| and |b:rendown| and redraw every
+                         rendered buffer.
+
+OPTIONS                                                      *rendown-options*
+
+                                                       *g:rendown* *b:rendown*
+All settings live in one Dictionary.  |b:rendown| overrides |g:rendown| for
+a single buffer.  Nested Dictionaries are merged, so you only need to give
+the keys you want to change: >
+
+        let g:rendown = {'icons': 'nerd', 'code': {'pad_right': 4}}
+<
+Changes take effect on the next |:RendownRefresh|.
+
+                                                             *rendown.enabled*
+enabled                                                        default: v:true
+        Render buffers automatically when their filetype matches.
+
+                                                           *rendown.filetypes*
+filetypes                                                default: ['markdown']
+        Filetypes to render automatically.
+
+                                                               *rendown.icons*
+icons                                                       default: 'unicode'
+        Icon set to use.  One of:
+           'unicode'   symbols found in most fonts
+           'nerd'      needs a Nerd Font
+           'ascii'     plain ASCII
+
+                                                            *rendown.debounce*
+debounce                                                           default: 50
+        Milliseconds to wait after a change before redrawing.
+
+                                                              *rendown.margin*
+margin                                                             default: 10
+        Lines to draw above and below the visible part of a window.
+
+                                                *rendown.anti_conceal.enabled*
+anti_conceal.enabled                                           default: v:true
+        Show raw Markdown on the cursor line and the Visual selection.
+
+                                                       *rendown.heading.icons*
+heading.icons                                            default: from 'icons'
+        List of six strings, one per heading level.
+
+                                                        *rendown.bullet.icons*
+bullet.icons                                             default: from 'icons'
+        List of strings, used in turn for each nesting level.
+
+                                                      *rendown.checkbox.icons*
+checkbox.icons                                           default: from 'icons'
+        Dictionary with the keys 'unchecked', 'checked' and 'progress'.
+        These are `[ ]`, `[x]` and `[-]`.
+
+                                                          *rendown.code.label*
+code.label                                               default: from 'icons'
+        Text put in front of the language name of a code block.
+
+                                                      *rendown.code.min_width*
+code.min_width                                                      default: 0
+        Minimum width of the code block background.
+
+                                                      *rendown.code.pad_right*
+code.pad_right                                                      default: 2
+        Columns of background past the longest line of a code block.
+
+                                                          *rendown.dash.icons*
+dash.icons                                               default: from 'icons'
+        String repeated to draw a thematic break.
+
+                                                          *rendown.dash.width*
+dash.width                                                          default: 0
+        Width of a thematic break.  Zero fills the window.
+
+                                                         *rendown.quote.icons*
+quote.icons                                              default: from 'icons'
+        String drawn in place of each `>` of a block quote.
+
+Each construct can be switched off with its 'enabled' key, for example: >
+
+        let g:rendown = {'dash': {'enabled': v:false}}
+<
+
+HIGHLIGHTING                                               *rendown-highlight*
+
+These groups are linked by default.  Set them in your vimrc or colorscheme
+to change the look.
+
+RendownH1                level 1 heading, links to Title
+RendownH2 .. RendownH6   other heading levels
+RendownBullet            list bullets
+RendownUnchecked         unchecked checkbox
+RendownChecked           checked checkbox
+RendownProgress          in-progress checkbox
+RendownCheckedText       text of a checked item
+RendownCode              code block background
+RendownCodeLabel         code block language
+RendownDash              thematic break
+RendownQuote             block quote bar
+
+ vim:tw=78:et:ft=help:norl:

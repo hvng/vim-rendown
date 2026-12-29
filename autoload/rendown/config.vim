@@ -1,0 +1,73 @@
+vim9script
+
+# There's no way to tell if a Nerd Font is installed, so the default only uses
+# glyphs that ordinary fonts have.
+export const PRESETS = {
+    unicode: {
+        heading: ['◉ ', '◎ ', '○ ', '✺ ', '✸ ', '✧ '],
+        bullet: ['●', '○', '◆', '◇'],
+        checkbox: {unchecked: '☐', checked: '☑', progress: '◐'},
+        dash: '─',
+        quote: '▌',
+        code_label: '',
+    },
+    nerd: {
+        heading: ['󰲡 ', '󰲣 ', '󰲥 ', '󰲧 ', '󰲩 ', '󰲫 '],
+        bullet: ['●', '○', '◆', '◇'],
+        checkbox: {unchecked: '󰄱', checked: '󰱒', progress: '󰥔'},
+        dash: '─',
+        quote: '▋',
+        code_label: '󰅩 ',
+    },
+    ascii: {
+        heading: ['', '', '', '', '', ''],
+        bullet: ['*', '-', '+', '-'],
+        checkbox: {unchecked: '[ ]', checked: '[x]', progress: '[-]'},
+        dash: '-',
+        quote: '|',
+        code_label: '',
+    },
+}
+
+export const DEFAULTS = {
+    enabled: true,
+    icons: 'unicode',
+    filetypes: ['markdown'],
+    debounce: 50,
+    margin: 10,
+    anti_conceal: {enabled: true},
+    heading: {enabled: true},
+    bullet: {enabled: true},
+    checkbox: {enabled: true},
+    code: {enabled: true, min_width: 0, pad_right: 2},
+    dash: {enabled: true, width: 0},
+    quote: {enabled: true},
+}
+
+export def Merge(base: dict<any>, over: dict<any>): dict<any>
+    var out = deepcopy(base)
+    for [k, v] in items(over)
+        if type(v) == v:t_dict && type(get(out, k, 0)) == v:t_dict
+            out[k] = Merge(out[k], v)
+        else
+            out[k] = deepcopy(v)
+        endif
+    endfor
+    return out
+enddef
+
+export def Get(bufnr: number = bufnr()): dict<any>
+    var cfg = Merge(DEFAULTS, get(g:, 'rendown', {}))
+    cfg = Merge(cfg, getbufvar(bufnr, 'rendown', {}))
+    var preset = get(PRESETS, cfg.icons, PRESETS.unicode)
+    for name in keys(preset)
+        if name == 'code_label'
+            if !has_key(cfg.code, 'label')
+                cfg.code.label = preset.code_label
+            endif
+        elseif !has_key(cfg[name], 'icons')
+            cfg[name].icons = deepcopy(preset[name])
+        endif
+    endfor
+    return cfg
+enddef
