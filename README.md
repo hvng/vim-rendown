@@ -47,8 +47,9 @@ have a [Nerd Font][], you can switch to it.  For no symbols at all, use
 
 Run `make test` before sending a pull request.  The screen tests compare
 against snapshots in `test/screen/`; if you meant to change the output,
-`UPDATE=1 make screen` rewrites them.  `test/showcase.md` has one of
-everything for trying things out by hand.
+`UPDATE=1 make screen` rewrites them.  Use `make test VIMPROG=path/to/vim` to
+test another Vim.  `test/showcase.md` has one of everything for trying things
+out by hand.
 
 ## License
 
