@@ -51,7 +51,10 @@ def SameState(a: dict<any>, b: dict<any>): bool
     endif
     # A fence opened after the edit is a new node even if it starts on the
     # same line, and the old states past this point still point at the old one.
-    return empty(a.fence) ? empty(b.fence) : !empty(b.fence) && a.fence.node is b.fence.node
+    if empty(a.fence) || empty(b.fence)
+        return empty(a.fence) && empty(b.fence)
+    endif
+    return a.fence.node is b.fence.node
 enddef
 
 # A document holds, for each line, the nodes it emitted (nodes[lnum]) and the

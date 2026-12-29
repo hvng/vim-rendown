@@ -50,7 +50,8 @@ enddef
 
 def g:Test_links()
     assert_equal([['link', 'text']], Spans('see [text](http://x.y) now'))
-    assert_equal('see .text' .. repeat('.', 13) .. ' now', Hidden('see [text](http://x.y) now'))
+    assert_equal('see .text' .. repeat('.', 13) .. ' now',
+        Hidden('see [text](http://x.y) now'))
     assert_equal([['image', 'alt']], Spans('![alt](a.png)'))
     assert_equal([['link', 'https://x.y']], Spans('<https://x.y>'))
     assert_equal([], Spans('[not a link]'))

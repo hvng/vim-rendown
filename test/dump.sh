@@ -9,7 +9,8 @@ export RENDOWN_DUMP="$out" TERM=xterm-256color
 # Vim's stdin must stay open until it quits: an EOF reaches Vim as CTRL-D.
 hold() { i=0; while [ ! -f "$out" ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i+1)); done; }
 # The pty's size decides the screen size, so fix it for stable snapshots.
-cmd="stty rows 24 cols 80; ${VIMPROG:-vim} -u NONE -i NONE -N --cmd 'set rtp^=.' -S test/dump.vim '$file'"
+vim="${VIMPROG:-vim} -u NONE -i NONE -N --cmd 'set rtp^=.'"
+cmd="stty rows 24 cols 80; $vim -S test/dump.vim '$file'"
 if script --version >/dev/null 2>&1; then
     hold | script -qec "$cmd" /dev/null >/dev/null
 else

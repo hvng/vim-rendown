@@ -340,7 +340,8 @@ def TableDelim(f: Frame, n: dict<any>)
     var cfg = f.cfg.table
     var text = Line(f.bufnr, n.lnum)
     f.Hide(n.lnum, 1, len(text) + 1)
-    f.Icon(n.lnum, 1, Border(text, cfg.icons.middle, cfg.icons.horizontal), 'rendown_table')
+    var border = Border(text, cfg.icons.middle, cfg.icons.horizontal)
+    f.Icon(n.lnum, 1, border, 'rendown_table')
 enddef
 
 def InlineItems(f: Frame, text: string): list<dict<any>>

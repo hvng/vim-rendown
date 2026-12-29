@@ -22,7 +22,8 @@ export def DefineHighlights()
     highlight default RendownBold term=bold cterm=bold gui=bold
     highlight default RendownItalic term=italic cterm=italic gui=italic
     highlight default RendownBoldItalic term=bold,italic cterm=bold,italic gui=bold,italic
-    highlight default RendownStrike term=strikethrough cterm=strikethrough gui=strikethrough
+    highlight default RendownStrike
+        \ term=strikethrough cterm=strikethrough gui=strikethrough
     highlight default link RendownMark Search
     highlight default link RendownCodeSpan RendownCode
     highlight default link RendownLink Underlined
@@ -208,8 +209,9 @@ export def Enable(bufnr: number = bufnr())
     endif
     execute 'augroup' $'rendown_{bufnr}'
         autocmd!
-        execute $'autocmd TextChanged,TextChangedI,TextChangedP <buffer={bufnr}> Schedule({bufnr})'
-        execute $'autocmd CursorMoved,CursorMovedI,ModeChanged <buffer={bufnr}> OnCursor()'
+        var buf = $'<buffer={bufnr}>'
+        execute $'autocmd TextChanged,TextChangedI,TextChangedP {buf} Schedule({bufnr})'
+        execute $'autocmd CursorMoved,CursorMovedI,ModeChanged {buf} OnCursor()'
         execute $'autocmd BufWinEnter <buffer={bufnr}> Render({bufnr})'
         execute $'autocmd BufWipeout <buffer={bufnr}> Forget({bufnr})'
     augroup END

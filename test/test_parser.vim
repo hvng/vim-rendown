@@ -65,10 +65,14 @@ def g:Test_code_fence()
     ], nodes)
     # Closing fence must use the same char and be at least as long.
     nodes = Nodes(['````', '```', '~~~~', '````'])
-    assert_equal([{kind: 'code', start: 1, end: 4, col: 1, lang: '', closed: true}], nodes)
+    assert_equal([
+        {kind: 'code', start: 1, end: 4, col: 1, lang: '', closed: true},
+    ], nodes)
     # Unclosed block runs to the end of the buffer.
     nodes = Nodes(['~~~ sh', 'x', 'y'])
-    assert_equal({kind: 'code', start: 1, end: 3, col: 1, lang: 'sh', closed: false}, nodes[0])
+    assert_equal(
+        {kind: 'code', start: 1, end: 3, col: 1, lang: 'sh', closed: false},
+        nodes[0])
     # Inline code with backticks in the info string is not a fence.
     assert_equal([], Kinds(['```foo``` bar']))
     assert_equal(3, Nodes(['  ```', '  ```'])[0].col)
